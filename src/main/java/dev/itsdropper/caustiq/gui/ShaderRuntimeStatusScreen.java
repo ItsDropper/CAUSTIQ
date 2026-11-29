@@ -14,11 +14,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import java.nio.file.Path;
 
 /** Live, path-safe view of shader-pack preparation and program-processing status. */
 public final class ShaderRuntimeStatusScreen extends Screen {
@@ -48,6 +48,8 @@ public final class ShaderRuntimeStatusScreen extends Screen {
         actionLayout = RuntimeStatusActionLayout.forScreenWidth(width);
         lastLogAvailable = null;
         int buttonWidth = actionLayout.buttonWidth();
+        boolean logAvailable = CaustiqLogAccess.isAvailable(latestLogPath());
+        lastLogAvailable = logAvailable;
 
         Button copyButton = Button.builder(Component.translatable("caustiq.runtime_status.copy"), button -> {
             Minecraft.getInstance().keyboardHandler.setClipboard(ShaderRuntime.status().createReport());
@@ -55,9 +57,11 @@ public final class ShaderRuntimeStatusScreen extends Screen {
         }).bounds(actionLayout.x(0), actionLayout.y(0, height), buttonWidth, 20).build();
         addRenderableWidget(copyButton);
 
-        logButton = Button.builder(Component.translatable("caustiq.runtime_status.log_missing"),
+        logButton = Button.builder(Component.translatable(logAvailable
+                        ? "caustiq.runtime_status.open_log" : "caustiq.runtime_status.log_missing"),
                 button -> openLatestLog(button))
                 .bounds(actionLayout.x(1), actionLayout.y(1, height), buttonWidth, 20).build();
+        logButton.active = logAvailable;
         addRenderableWidget(logButton);
 
         reloadButton = Button.builder(Component.translatable("caustiq.runtime_status.reload"), button -> {
@@ -82,6 +86,8 @@ public final class ShaderRuntimeStatusScreen extends Screen {
             return;
         }
 
+        lastLogAvailable = Boolean.TRUE;
+        button.active = true;
         try {
             Util.getPlatform().openPath(latestLog);
             button.setMessage(Component.translatable("caustiq.runtime_status.log_open_requested"));
@@ -102,13 +108,7 @@ public final class ShaderRuntimeStatusScreen extends Screen {
         reloadButton.active = status.canRetry();
         reloadButton.setMessage(Component.translatable(status.isBusy()
                 ? "caustiq.runtime_status.working" : "caustiq.runtime_status.reload"));
-        boolean logAvailable = CaustiqLogAccess.isAvailable(latestLogPath());
-        logButton.active = logAvailable;
-        if (!Objects.equals(lastLogAvailable, logAvailable)) {
-            logButton.setMessage(Component.translatable(logAvailable
-                    ? "caustiq.runtime_status.open_log" : "caustiq.runtime_status.log_missing"));
-            lastLogAvailable = logAvailable;
-        }
+        boolean logAvailable = Boolean.TRUE.equals(lastLogAvailable);
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(font, getTitle(), width / 2, 20, 0xFFFFFFFF);
 
