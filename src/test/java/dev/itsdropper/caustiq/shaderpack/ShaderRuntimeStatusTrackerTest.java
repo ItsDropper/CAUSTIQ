@@ -37,6 +37,8 @@ class ShaderRuntimeStatusTrackerTest {
         tracker.prepared();
         assertEquals(ShaderRuntimeStatus.State.PREPARED, tracker.snapshot().state());
         assertTrue(tracker.snapshot().message().contains("world rendering"));
+        assertTrue(tracker.snapshot().canRetry(),
+                "A prepared adapter can be deliberately reloaded before program discovery starts.");
 
         tracker.discovering("Lumina");
         tracker.beginCompilation(3);

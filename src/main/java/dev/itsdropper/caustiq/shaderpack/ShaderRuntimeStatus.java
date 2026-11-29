@@ -59,7 +59,8 @@ public record ShaderRuntimeStatus(
     }
 
     public boolean canRetry() {
-        return state == State.FAILED || state == State.READY_WITH_WARNINGS || state == State.READY;
+        return state == State.FAILED || state == State.READY_WITH_WARNINGS
+                || state == State.READY || state == State.PREPARED;
     }
 
     /** Creates a bounded report without exception messages, stack traces, absolute paths or shader source. */

@@ -1,7 +1,10 @@
 package dev.itsdropper.caustiq.gui;
 
+import dev.itsdropper.caustiq.CaustiqClient;
+import dev.itsdropper.caustiq.diagnostics.CaustiqLogAccess;
 import dev.itsdropper.caustiq.shaderpack.ShaderRuntime;
 import dev.itsdropper.caustiq.shaderpack.ShaderRuntimeStatus;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -9,11 +12,13 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Util;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.nio.file.Path;
 
 /** Live, path-safe view of shader-pack preparation and program-processing status. */
 public final class ShaderRuntimeStatusScreen extends Screen {
@@ -21,7 +26,10 @@ public final class ShaderRuntimeStatusScreen extends Screen {
 
     private final Screen parent;
     private final ShaderPackIssueScrollState scrollState = new ShaderPackIssueScrollState();
+    private Button logButton;
     private Button reloadButton;
+    private RuntimeStatusActionLayout actionLayout;
+    private Boolean lastLogAvailable;
 
     public ShaderRuntimeStatusScreen(Screen parent) {
         super(Component.translatable("caustiq.runtime_status.title"));
@@ -37,41 +45,74 @@ public final class ShaderRuntimeStatusScreen extends Screen {
     @Override
     protected void init() {
         clearWidgets();
-        int buttonWidth = Math.max(48, Math.min(100, (width - 42) / 3));
-        int gap = 5;
-        int totalWidth = buttonWidth * 3 + gap * 2;
-        int left = Math.max(4, (width - totalWidth) / 2);
-        int y = height - 28;
+        actionLayout = RuntimeStatusActionLayout.forScreenWidth(width);
+        lastLogAvailable = null;
+        int buttonWidth = actionLayout.buttonWidth();
 
         Button copyButton = Button.builder(Component.translatable("caustiq.runtime_status.copy"), button -> {
             Minecraft.getInstance().keyboardHandler.setClipboard(ShaderRuntime.status().createReport());
             button.setMessage(Component.translatable("caustiq.runtime_status.copied"));
-        }).bounds(left, y, buttonWidth, 20).build();
+        }).bounds(actionLayout.x(0), actionLayout.y(0, height), buttonWidth, 20).build();
         addRenderableWidget(copyButton);
+
+        logButton = Button.builder(Component.translatable("caustiq.runtime_status.log_missing"),
+                button -> openLatestLog(button))
+                .bounds(actionLayout.x(1), actionLayout.y(1, height), buttonWidth, 20).build();
+        addRenderableWidget(logButton);
 
         reloadButton = Button.builder(Component.translatable("caustiq.runtime_status.reload"), button -> {
             ShaderRuntime.requestReload();
             button.setMessage(Component.translatable("caustiq.runtime_status.reload_requested"));
-        }).bounds(left + buttonWidth + gap, y, buttonWidth, 20).build();
+        }).bounds(actionLayout.x(2), actionLayout.y(2, height), buttonWidth, 20).build();
         addRenderableWidget(reloadButton);
 
         addRenderableWidget(Button.builder(Component.translatable("caustiq.runtime_status.back"),
                 button -> Minecraft.getInstance().setScreen(parent))
-                .bounds(left + (buttonWidth + gap) * 2, y, buttonWidth, 20).build());
+                .bounds(actionLayout.x(3), actionLayout.y(3, height), buttonWidth, 20).build());
         setFocused(copyButton);
         scrollState.setDimensions(0, viewportBottom() - CONTENT_TOP);
     }
 
+    private void openLatestLog(Button button) {
+        Path latestLog = latestLogPath();
+        if (!CaustiqLogAccess.isAvailable(latestLog)) {
+            lastLogAvailable = Boolean.FALSE;
+            button.active = false;
+            button.setMessage(Component.translatable("caustiq.runtime_status.log_missing"));
+            return;
+        }
+
+        try {
+            Util.getPlatform().open(latestLog);
+            button.setMessage(Component.translatable("caustiq.runtime_status.log_open_requested"));
+        } catch (RuntimeException exception) {
+            CaustiqClient.LOGGER.warn(
+                    "Unable to open Minecraft logs/latest.log with the system file handler.", exception);
+            button.setMessage(Component.translatable("caustiq.runtime_status.log_open_failed"));
+        }
+    }
+
+    private static Path latestLogPath() {
+        return CaustiqLogAccess.latestLog(FabricLoader.getInstance().getGameDir());
+    }
+
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
         ShaderRuntimeStatus status = ShaderRuntime.status();
         reloadButton.active = status.canRetry();
         reloadButton.setMessage(Component.translatable(status.isBusy()
                 ? "caustiq.runtime_status.working" : "caustiq.runtime_status.reload"));
+        boolean logAvailable = CaustiqLogAccess.isAvailable(latestLogPath());
+        logButton.active = logAvailable;
+        if (!Objects.equals(lastLogAvailable, logAvailable)) {
+            logButton.setMessage(Component.translatable(logAvailable
+                    ? "caustiq.runtime_status.open_log" : "caustiq.runtime_status.log_missing"));
+            lastLogAvailable = logAvailable;
+        }
+        super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(font, getTitle(), width / 2, 20, 0xFFFFFFFF);
 
-        List<ContentLine> lines = buildContent(status);
+        List<ContentLine> lines = buildContent(status, logAvailable);
         int viewportBottom = viewportBottom();
         int viewportHeight = viewportBottom - CONTENT_TOP;
         scrollState.setDimensions(scrollState.contentHeight(), viewportHeight);
@@ -103,7 +144,7 @@ public final class ShaderRuntimeStatusScreen extends Screen {
             drawScrollbar(graphics, viewportBottom);
             graphics.drawCenteredString(font,
                     Component.translatable("caustiq.runtime_status.scroll_hint"),
-                    width / 2, height - 40, 0xFF999999);
+                    width / 2, actionLayout.scrollHintY(height), 0xFF999999);
         }
     }
 
@@ -132,7 +173,7 @@ public final class ShaderRuntimeStatusScreen extends Screen {
         Minecraft.getInstance().setScreen(parent);
     }
 
-    private List<ContentLine> buildContent(ShaderRuntimeStatus status) {
+    private List<ContentLine> buildContent(ShaderRuntimeStatus status, boolean logAvailable) {
         List<ContentLine> lines = new ArrayList<>();
         String stateSuffix = status.state().name().toLowerCase(Locale.ROOT);
         lines.add(new ContentLine(Component.translatable(
@@ -182,8 +223,13 @@ public final class ShaderRuntimeStatusScreen extends Screen {
                     "caustiq.runtime_status.no_failures"), 0xFF77DD88, 8));
         }
 
+        lines.add(new ContentLine(Component.translatable(logAvailable
+                ? "caustiq.runtime_status.log_available" : "caustiq.runtime_status.log_not_available"),
+                logAvailable ? 0xFFAAAAAA : 0xFFFFBB66, 10));
         lines.add(new ContentLine(Component.translatable(
-                "caustiq.runtime_status.privacy"), 0xFF888888, 14));
+                "caustiq.runtime_status.log_privacy_warning"), 0xFFFFBB66, 2));
+        lines.add(new ContentLine(Component.translatable(
+                "caustiq.runtime_status.privacy"), 0xFF888888, 8));
         return List.copyOf(lines);
     }
 
@@ -213,7 +259,8 @@ public final class ShaderRuntimeStatusScreen extends Screen {
     }
 
     private int viewportBottom() {
-        return Math.max(CONTENT_TOP + 1, height - 44);
+        int bottomInset = actionLayout == null ? 44 : actionLayout.bottomInset();
+        return Math.max(CONTENT_TOP + 1, height - bottomInset);
     }
 
     private void drawScrollbar(GuiGraphics graphics, int viewportBottom) {

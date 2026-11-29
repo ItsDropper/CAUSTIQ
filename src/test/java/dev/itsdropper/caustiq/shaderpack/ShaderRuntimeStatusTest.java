@@ -51,7 +51,14 @@ class ShaderRuntimeStatusTest {
                     "caustiq.runtime_status.failure_entry",
                     "caustiq.runtime_status.omitted",
                     "caustiq.runtime_status.no_failures",
-                    "caustiq.runtime_status.privacy"
+                    "caustiq.runtime_status.privacy",
+                    "caustiq.runtime_status.open_log",
+                    "caustiq.runtime_status.log_missing",
+                    "caustiq.runtime_status.log_open_requested",
+                    "caustiq.runtime_status.log_open_failed",
+                    "caustiq.runtime_status.log_available",
+                    "caustiq.runtime_status.log_not_available",
+                    "caustiq.runtime_status.log_privacy_warning"
             );
             for (String key : required) {
                 assertTrue(translations.contains("\"" + key + "\""), "Missing translation: " + key);
