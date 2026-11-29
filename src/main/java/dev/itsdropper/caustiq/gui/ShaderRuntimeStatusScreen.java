@@ -83,7 +83,7 @@ public final class ShaderRuntimeStatusScreen extends Screen {
         }
 
         try {
-            Util.getPlatform().open(latestLog);
+            Util.getPlatform().openPath(latestLog);
             button.setMessage(Component.translatable("caustiq.runtime_status.log_open_requested"));
         } catch (RuntimeException exception) {
             CaustiqClient.LOGGER.warn(
