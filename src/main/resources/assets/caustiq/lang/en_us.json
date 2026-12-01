@@ -59,6 +59,8 @@
   "caustiq.settings.scan_details": "Scan details (%s)",
   "caustiq.settings.options_page": "Options page %s/%s",
   "caustiq.settings.options_hint": "Drag sliders or use arrow keys; Home/End jumps to the ends.",
+  "caustiq.settings.reset_option": "Reset",
+  "caustiq.settings.reset_option_failed": "Failed",
   "caustiq.settings.pack_options_load_failed": "Could not read shader-pack settings: %s",
   "caustiq.settings.retry_pack_options": "Retry options",
   "caustiq.diagnostics.title": "Shader-pack Scan Details",

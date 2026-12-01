@@ -15,6 +15,7 @@ import dev.itsdropper.caustiq.shaderpack.ShaderRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -35,6 +36,8 @@ public final class CaustiqSettingsScreen extends Screen {
     private String metadataFailureMessage = "";
     private long metadataRequest;
     private Button refreshButton;
+    private String focusOptionAfterReset;
+    private GuiEventListener optionFocusTarget;
 
     private enum MetadataState {
         IDLE,
@@ -51,6 +54,7 @@ public final class CaustiqSettingsScreen extends Screen {
     @Override
     protected void init() {
         clearWidgets();
+        optionFocusTarget = null;
         CaustiqConfig config = CaustiqConfig.get();
         ShaderPackScanResult scan = CaustiqClient.scanResult();
         addRenderableWidget(Button.builder(enabledLabel(config.enabled()), button -> {
@@ -116,6 +120,11 @@ public final class CaustiqSettingsScreen extends Screen {
         addRenderableWidget(Button.builder(Component.translatable("gui.done"),
                 button -> Minecraft.getInstance().setScreen(parent))
                 .bounds(width / 2 - 100, height - 28, 200, 20).build());
+        if (focusOptionAfterReset != null) {
+            if (optionFocusTarget != null) setFocused(optionFocusTarget);
+            focusOptionAfterReset = null;
+            optionFocusTarget = null;
+        }
     }
 
     public void refreshView() { init(); }
@@ -246,6 +255,7 @@ public final class CaustiqSettingsScreen extends Screen {
             start = 0;
         }
         int end = Math.min(start + pageSize, metadata.options().size());
+        ShaderPackOptionRowLayout rowLayout = ShaderPackOptionRowLayout.forScreenWidth(width);
         int y = 190;
         boolean normalizedOptions = false;
         for (ShaderPackMetadata.Option option : metadata.options().subList(start, end)) {
@@ -264,9 +274,11 @@ public final class CaustiqSettingsScreen extends Screen {
                 normalizedOptions = true;
             }
 
+            GuiEventListener optionControl;
             if (option.slider() && option.values().size() > 1) {
-                addRenderableWidget(new ShaderPackOptionSlider(
-                        width / 2 - 155, y, 310, 20, option.label(), option.values(), selectedIndex,
+                ShaderPackOptionSlider slider = new ShaderPackOptionSlider(
+                        rowLayout.controlX(), y, rowLayout.controlWidth(), 20,
+                        option.label(), option.values(), selectedIndex,
                         nextIndex -> {
                             String nextValue = option.values().get(nextIndex);
                             if (nextValue.equals(config.option(pack.id(), option.name(), option.defaultValue()))) {
@@ -274,7 +286,9 @@ public final class CaustiqSettingsScreen extends Screen {
                             }
                             config.setOption(pack.id(), option.name(), nextValue);
                             ShaderRuntime.requestReload();
-                        }));
+                        });
+                addRenderableWidget(slider);
+                optionControl = slider;
             } else {
                 int currentIndex = selectedIndex;
                 Button optionButton = Button.builder(Component.literal(option.label() + ": " + value), button -> {
@@ -282,10 +296,26 @@ public final class CaustiqSettingsScreen extends Screen {
                     config.setOption(pack.id(), option.name(), option.values().get(nextIndex));
                     ShaderRuntime.requestReload();
                     init();
-                }).bounds(width / 2 - 155, y, 310, 20).build();
+                }).bounds(rowLayout.controlX(), y, rowLayout.controlWidth(), 20).build();
                 optionButton.active = option.values().size() > 1;
                 addRenderableWidget(optionButton);
+                optionControl = optionButton;
             }
+            if (option.name().equals(focusOptionAfterReset) && option.values().size() > 1) {
+                optionFocusTarget = optionControl;
+            }
+
+            Button resetButton = Button.builder(Component.translatable("caustiq.settings.reset_option"), button -> {
+                if (!config.resetOption(pack.id(), option.name())) {
+                    button.setMessage(Component.translatable("caustiq.settings.reset_option_failed"));
+                    return;
+                }
+                ShaderRuntime.requestReload();
+                focusOptionAfterReset = option.name();
+                init();
+            }).bounds(rowLayout.resetX(), y, rowLayout.resetWidth(), 20).build();
+            resetButton.active = config.hasOptionOverride(pack.id(), option.name());
+            addRenderableWidget(resetButton);
             y += 24;
         }
         if (normalizedOptions) ShaderRuntime.requestReload();
@@ -294,7 +324,7 @@ public final class CaustiqSettingsScreen extends Screen {
                     button -> {
                         optionPage = (optionPage + 1) % pages;
                         init();
-                    }).bounds(width / 2 - 155, height - 56, 310, 20).build());
+                    }).bounds(rowLayout.left(), height - 56, rowLayout.rowWidth(), 20).build());
         }
     }
 

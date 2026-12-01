@@ -46,6 +46,23 @@ public final class CaustiqConfig {
         return Map.copyOf(result);
     }
 
+    public synchronized boolean hasOptionOverride(String packId, String name) {
+        return options.containsKey(optionKey(packId, name));
+    }
+
+    /**
+     * Removes one saved override. If the config file cannot be written, the in-memory
+     * value is restored so the UI never reports a reset that will be lost on restart.
+     */
+    public synchronized boolean resetOption(String packId, String name) {
+        String key = optionKey(packId, name);
+        if (!options.containsKey(key)) return false;
+        String previous = removeOptionOverride(options, packId, name);
+        if (save()) return true;
+        options.put(key, previous);
+        return false;
+    }
+
     public synchronized void setEnabled(boolean value) {
         enabled = value;
         save();
@@ -71,6 +88,10 @@ public final class CaustiqConfig {
     public synchronized void setOption(String packId, String name, String value) {
         options.put(optionKey(packId, name), value);
         save();
+    }
+
+    static String removeOptionOverride(Map<String, String> values, String packId, String name) {
+        return values.remove(optionKey(packId, name));
     }
 
     private static String optionKey(String packId, String name) {
@@ -116,26 +137,38 @@ public final class CaustiqConfig {
         return config;
     }
 
-    private synchronized void save() {
+    private synchronized boolean save() {
         Properties properties = new Properties();
         properties.setProperty("enabled", Boolean.toString(enabled));
         properties.setProperty("compileBudget", Integer.toString(compileBudget));
         properties.setProperty("selectedPack", selectedPackId);
         properties.setProperty("selectedOption", selectedOptionName);
         new TreeMap<>(options).forEach(properties::setProperty);
+        Path temporary = FILE.resolveSibling(FILE.getFileName() + ".tmp");
         try {
             Files.createDirectories(FILE.getParent());
-            Path temporary = FILE.resolveSibling(FILE.getFileName() + ".tmp");
             try (OutputStream output = Files.newOutputStream(temporary)) {
                 properties.store(output, "Caustiq client settings");
             }
             try {
                 Files.move(temporary, FILE, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             } catch (IOException unsupportedAtomicMove) {
-                Files.move(temporary, FILE, StandardCopyOption.REPLACE_EXISTING);
+                try {
+                    Files.move(temporary, FILE, StandardCopyOption.REPLACE_EXISTING);
+                } catch (IOException fallbackFailure) {
+                    fallbackFailure.addSuppressed(unsupportedAtomicMove);
+                    throw fallbackFailure;
+                }
             }
+            return true;
         } catch (IOException exception) {
+            try {
+                Files.deleteIfExists(temporary);
+            } catch (IOException cleanupFailure) {
+                exception.addSuppressed(cleanupFailure);
+            }
             CaustiqClient.LOGGER.error("Unable to save Caustiq settings to {}", FILE, exception);
+            return false;
         }
     }
 }
