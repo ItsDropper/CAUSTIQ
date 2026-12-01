@@ -34,33 +34,20 @@ public final class CaustiqConfig {
     public synchronized String selectedOptionName() { return selectedOptionName; }
 
     public synchronized String option(String packId, String name, String fallback) {
-        return options.getOrDefault(optionKey(packId, name), fallback);
+        return ShaderPackOptionOverrides.get(options, packId, name, fallback);
     }
 
     public synchronized Map<String, String> optionsForPack(String packId) {
-        String prefix = "option." + safeKey(packId) + ".";
-        Map<String, String> result = new LinkedHashMap<>();
-        options.forEach((key, value) -> {
-            if (key.startsWith(prefix)) result.put(key.substring(prefix.length()), value);
-        });
-        return Map.copyOf(result);
+        return ShaderPackOptionOverrides.forPack(options, packId);
     }
 
     public synchronized boolean hasOptionOverride(String packId, String name) {
-        return options.containsKey(optionKey(packId, name));
+        return ShaderPackOptionOverrides.contains(options, packId, name);
     }
 
-    /**
-     * Removes one saved override. If the config file cannot be written, the in-memory
-     * value is restored so the UI never reports a reset that will be lost on restart.
-     */
+    /** Removes one saved override, restoring it in memory if persistence fails. */
     public synchronized boolean resetOption(String packId, String name) {
-        String key = optionKey(packId, name);
-        if (!options.containsKey(key)) return false;
-        String previous = removeOptionOverride(options, packId, name);
-        if (save()) return true;
-        options.put(key, previous);
-        return false;
+        return ShaderPackOptionOverrides.reset(options, packId, name, this::save);
     }
 
     public synchronized void setEnabled(boolean value) {
@@ -86,23 +73,8 @@ public final class CaustiqConfig {
     }
 
     public synchronized void setOption(String packId, String name, String value) {
-        options.put(optionKey(packId, name), value);
+        ShaderPackOptionOverrides.set(options, packId, name, value);
         save();
-    }
-
-    static String removeOptionOverride(Map<String, String> values, String packId, String name) {
-        return values.remove(optionKey(packId, name));
-    }
-
-    private static String optionKey(String packId, String name) {
-        return "option." + safeKey(packId) + "." + safeKey(name);
-    }
-
-    private static String safeKey(String value) {
-        if (value == null || !value.matches("[A-Za-z0-9_.-]{1,128}")) {
-            throw new IllegalArgumentException("Invalid Caustiq configuration key");
-        }
-        return value;
     }
 
     private static CaustiqConfig load() {
