@@ -1,7 +1,9 @@
 package dev.itsdropper.caustiq.shaderpack;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.UUID;
 
 /** Immutable metadata for a structurally valid shader pack. */
 public record ShaderPackDescriptor(
@@ -32,5 +34,16 @@ public record ShaderPackDescriptor(
         if (shaderFileCount < 1 || pipelineEntryPointCount < 1 || declaredUncompressedBytes < 0) {
             throw new IllegalArgumentException("Shader-pack counts and sizes are invalid");
         }
+    }
+
+    /**
+     * Stable local identity for favorites. The source basename keeps same-named folder
+     * and ZIP entries distinct while allowing the shaderpacks directory itself to move.
+     */
+    public String favoriteKey() {
+        String sourceName = source.getFileName() == null ? "" : source.getFileName().toString();
+        String identity = id + "\0" + sourceType.name() + "\0" + sourceName;
+        return "pack-" + UUID.nameUUIDFromBytes(identity.getBytes(StandardCharsets.UTF_8))
+                .toString().replace("-", "");
     }
 }

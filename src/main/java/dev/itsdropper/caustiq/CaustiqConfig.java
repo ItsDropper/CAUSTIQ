@@ -7,9 +7,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.Properties;
 import java.util.TreeMap;
+
+import dev.itsdropper.caustiq.shaderpack.ShaderPackFavorites;
 
 /** Persistent, bounded local settings for Caustiq. */
 public final class CaustiqConfig {
@@ -24,6 +28,7 @@ public final class CaustiqConfig {
     private String selectedPackId = "";
     private String selectedOptionName = "";
     private final Map<String, String> options = new LinkedHashMap<>();
+    private final Set<String> favoritePacks = new LinkedHashSet<>();
 
     private CaustiqConfig() { }
     public static CaustiqConfig get() { return INSTANCE; }
@@ -32,6 +37,28 @@ public final class CaustiqConfig {
     public synchronized int compileBudget() { return compileBudget; }
     public synchronized String selectedPackId() { return selectedPackId; }
     public synchronized String selectedOptionName() { return selectedOptionName; }
+
+    public synchronized boolean isFavoritePack(String favoriteKey) {
+        return favoritePacks.contains(favoriteKey);
+    }
+
+    public synchronized Set<String> favoritePackKeys() {
+        return Set.copyOf(favoritePacks);
+    }
+
+    public synchronized int favoritePackCount() {
+        return favoritePacks.size();
+    }
+
+    /** Toggles a saved pack favorite and rolls back the in-memory change if saving fails. */
+    public synchronized ShaderPackFavorites.ToggleResult toggleFavoritePack(String favoriteKey) {
+        try {
+            return ShaderPackFavorites.toggle(favoritePacks, favoriteKey, this::save);
+        } catch (RuntimeException failure) {
+            CaustiqClient.LOGGER.error("Unable to update Caustiq shader-pack favorites", failure);
+            return ShaderPackFavorites.ToggleResult.SAVE_FAILED;
+        }
+    }
 
     public synchronized String option(String packId, String name, String fallback) {
         return ShaderPackOptionOverrides.get(options, packId, name, fallback);
@@ -88,6 +115,7 @@ public final class CaustiqConfig {
                     Integer.parseInt(properties.getProperty("compileBudget", "1")),
                     MIN_COMPILE_BUDGET, MAX_COMPILE_BUDGET);
             config.selectedPackId = properties.getProperty("selectedPack", "");
+            config.favoritePacks.addAll(ShaderPackFavorites.parse(properties.getProperty("favoritePacks", "")));
             if (config.selectedPackId.length() > 256) config.selectedPackId = "";
             config.selectedOptionName = properties.getProperty("selectedOption", "");
             if (!config.selectedOptionName.matches("[A-Za-z_][A-Za-z0-9_]{0,127}")) {
@@ -105,6 +133,7 @@ public final class CaustiqConfig {
             config.selectedPackId = "";
             config.selectedOptionName = "";
             config.options.clear();
+            config.favoritePacks.clear();
         }
         return config;
     }
@@ -115,6 +144,7 @@ public final class CaustiqConfig {
         properties.setProperty("compileBudget", Integer.toString(compileBudget));
         properties.setProperty("selectedPack", selectedPackId);
         properties.setProperty("selectedOption", selectedOptionName);
+        properties.setProperty("favoritePacks", ShaderPackFavorites.serialize(favoritePacks));
         new TreeMap<>(options).forEach(properties::setProperty);
         Path temporary = FILE.resolveSibling(FILE.getFileName() + ".tmp");
         try {

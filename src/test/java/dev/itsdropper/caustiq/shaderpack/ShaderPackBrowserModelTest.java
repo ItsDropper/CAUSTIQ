@@ -6,8 +6,10 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ShaderPackBrowserModelTest {
@@ -71,6 +73,31 @@ class ShaderPackBrowserModelTest {
     }
 
     @Test
+    void filtersSavedFavoritesAndStillAppliesSearchAndSort() {
+        Set<String> favorites = Set.of(packs.get(1).favoriteKey(), packs.get(3).favoriteKey());
+        assertEquals(List.of("Aurora", "Photon"),
+                names(ShaderPackBrowserModel.apply(packs, "", SourceFilter.FAVORITES,
+                        SortOrder.NAME, favorites)));
+        assertEquals(List.of("Photon"),
+                names(ShaderPackBrowserModel.apply(packs, "photon", SourceFilter.FAVORITES,
+                        SortOrder.NAME, favorites)));
+        assertEquals(List.of(),
+                ShaderPackBrowserModel.apply(packs, "", SourceFilter.FAVORITES,
+                        SortOrder.NAME, Set.of()));
+    }
+
+    @Test
+    void favoriteIdentityDistinguishesFolderAndArchiveWithTheSamePackId() {
+        ShaderPackDescriptor folder = pack("same-id", "Same", "/packs/Same",
+                ShaderPackSourceType.DIRECTORY, 1, 1);
+        ShaderPackDescriptor archive = pack("same-id", "Same", "/packs/Same.zip",
+                ShaderPackSourceType.ZIP_ARCHIVE, 1, 1);
+        assertFalse(folder.favoriteKey().equals(archive.favoriteKey()));
+        assertEquals(folder.favoriteKey(), pack("same-id", "Same", "/moved/Same",
+                ShaderPackSourceType.DIRECTORY, 1, 1).favoriteKey());
+    }
+
+    @Test
     void leavesInputOrderUntouchedAndReturnsAnImmutableResult() {
         List<ShaderPackDescriptor> result =
                 ShaderPackBrowserModel.apply(packs, "", SourceFilter.ALL, SortOrder.NAME);
@@ -84,7 +111,8 @@ class ShaderPackBrowserModelTest {
     void filterAndSortControlsCycleInBothFiniteOrders() {
         assertEquals(SourceFilter.FOLDERS, SourceFilter.ALL.next());
         assertEquals(SourceFilter.ZIP_ARCHIVES, SourceFilter.FOLDERS.next());
-        assertEquals(SourceFilter.ALL, SourceFilter.ZIP_ARCHIVES.next());
+        assertEquals(SourceFilter.FAVORITES, SourceFilter.ZIP_ARCHIVES.next());
+        assertEquals(SourceFilter.ALL, SourceFilter.FAVORITES.next());
         assertEquals(SortOrder.MOST_SHADERS, SortOrder.NAME.next());
         assertEquals(SortOrder.LARGEST, SortOrder.MOST_SHADERS.next());
         assertEquals(SortOrder.NAME, SortOrder.LARGEST.next());
@@ -98,6 +126,8 @@ class ShaderPackBrowserModelTest {
                 () -> ShaderPackBrowserModel.apply(packs, "", null, SortOrder.NAME));
         assertThrows(NullPointerException.class,
                 () -> ShaderPackBrowserModel.apply(packs, "", SourceFilter.ALL, null));
+        assertThrows(NullPointerException.class,
+                () -> ShaderPackBrowserModel.apply(packs, "", SourceFilter.ALL, SortOrder.NAME, null));
     }
 
     private static List<String> names(List<ShaderPackDescriptor> packs) {

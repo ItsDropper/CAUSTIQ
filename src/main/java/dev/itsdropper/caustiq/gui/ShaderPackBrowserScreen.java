@@ -36,6 +36,8 @@ public final class ShaderPackBrowserScreen extends Screen {
     private Button nextPageButton;
     private Button backButton;
     private Button refreshButton;
+    private Component actionFeedback;
+    private int actionFeedbackColor = 0xFF88DD88;
 
     public ShaderPackBrowserScreen(Screen parent) {
         super(Component.translatable("caustiq.browser.title"));
@@ -56,6 +58,7 @@ public final class ShaderPackBrowserScreen extends Screen {
         searchField.setResponder(value -> {
             query = value;
             page = 0;
+            actionFeedback = null;
             rebuildResults();
         });
         addRenderableWidget(searchField);
@@ -65,15 +68,17 @@ public final class ShaderPackBrowserScreen extends Screen {
                     setFocused(searchField);
                 }).bounds(left + 262, 44, 48, 20).build());
 
-        addRenderableWidget(Button.builder(sourceFilterLabel(), button -> {
+        addRenderableWidget(Button.builder(filterLabel(), button -> {
             sourceFilter = sourceFilter.next();
             page = 0;
-            button.setMessage(sourceFilterLabel());
+            actionFeedback = null;
+            button.setMessage(filterLabel());
             rebuildResults();
         }).bounds(left, 70, 152, 20).build());
         addRenderableWidget(Button.builder(sortOrderLabel(), button -> {
             sortOrder = sortOrder.next();
             page = 0;
+            actionFeedback = null;
             button.setMessage(sortOrderLabel());
             rebuildResults();
         }).bounds(left + 160, 70, 150, 20).build());
@@ -104,14 +109,29 @@ public final class ShaderPackBrowserScreen extends Screen {
         ShaderPackScanResult scan = CaustiqClient.scanResult();
         ShaderPackRefreshStatus status = CaustiqClient.refreshStatus();
         List<ShaderPackDescriptor> packs = filteredPacks();
-        graphics.drawCenteredString(font, Component.translatable("caustiq.browser.count",
-                packs.size(), scan == null ? 0 : scan.packs().size()), width / 2, 124, 0xFFCCCCCC);
+        if (actionFeedback != null) {
+            graphics.drawCenteredString(font, actionFeedback, width / 2, 124, actionFeedbackColor);
+        } else {
+            graphics.drawCenteredString(font, Component.translatable("caustiq.browser.count",
+                    packs.size(), scan == null ? 0 : scan.packs().size()), width / 2, 124, 0xFFCCCCCC);
+        }
         if (packs.isEmpty()) {
-            Component empty = scan == null && status.isScanning()
-                    ? Component.translatable("caustiq.browser.scan_in_progress")
-                    : scan == null || scan.packs().isEmpty()
-                    ? Component.translatable("caustiq.browser.empty")
-                    : Component.translatable("caustiq.browser.no_matches");
+            Component empty;
+            if (scan == null) {
+                empty = status.isScanning()
+                        ? Component.translatable("caustiq.browser.scan_in_progress")
+                        : Component.translatable("caustiq.browser.scan_not_completed");
+            } else if (sourceFilter == ShaderPackBrowserModel.SourceFilter.FAVORITES
+                    && CaustiqConfig.get().favoritePackCount() == 0) {
+                empty = Component.translatable("caustiq.browser.no_favorites");
+            } else if (sourceFilter == ShaderPackBrowserModel.SourceFilter.FAVORITES
+                    && query.isBlank()) {
+                empty = Component.translatable("caustiq.browser.no_installed_favorites");
+            } else if (scan.packs().isEmpty()) {
+                empty = Component.translatable("caustiq.browser.empty");
+            } else {
+                empty = Component.translatable("caustiq.browser.no_matches");
+            }
             drawWrapped(graphics, empty, RESULTS_TOP + 8, width - 36, 0xFFAAAAAA);
         } else {
             graphics.drawCenteredString(font, Component.translatable("caustiq.browser.page",
@@ -153,7 +173,8 @@ public final class ShaderPackBrowserScreen extends Screen {
     private List<ShaderPackDescriptor> filteredPacks() {
         ShaderPackScanResult scan = CaustiqClient.scanResult();
         return scan == null ? List.of()
-                : ShaderPackBrowserModel.apply(scan.packs(), query, sourceFilter, sortOrder);
+                : ShaderPackBrowserModel.apply(scan.packs(), query, sourceFilter, sortOrder,
+                        CaustiqConfig.get().favoritePackKeys());
     }
 
     private void rebuildResults() {
@@ -182,10 +203,12 @@ public final class ShaderPackBrowserScreen extends Screen {
                     selected ? "✓ " : "", pack.displayName(), source, pack.shaderFileCount());
             int rowY = RESULTS_TOP + (index - first) * ROW_HEIGHT;
             resultButtons.add(addRenderableWidget(Button.builder(label, button -> select(pack))
-                    .bounds(left, rowY, 248, 20).build()));
+                    .bounds(left, rowY, 176, 20).build()));
+            resultButtons.add(addRenderableWidget(Button.builder(favoriteLabel(pack), button -> toggleFavorite(pack, button))
+                    .bounds(left + 180, rowY, 70, 20).build()));
             resultButtons.add(addRenderableWidget(Button.builder(Component.translatable("caustiq.browser.inspect"),
                     button -> Minecraft.getInstance().setScreen(new ShaderPackInspectorScreen(this, pack)))
-                    .bounds(left + 252, rowY, 58, 20).build()));
+                    .bounds(left + 254, rowY, 56, 20).build()));
         }
 
         if (previousPageButton != null) {
@@ -210,18 +233,62 @@ public final class ShaderPackBrowserScreen extends Screen {
 
     private void changePage(int direction) {
         page = Math.clamp(page + direction, 0, pageCount(filteredPacks().size()) - 1);
+        actionFeedback = null;
         rebuildResults();
         Button navigationTarget = direction < 0 ? previousPageButton : nextPageButton;
         setFocused(navigationTarget.active ? navigationTarget : searchField);
     }
 
-    private Component sourceFilterLabel() {
+    private Component filterLabel() {
         Component value = Component.translatable(switch (sourceFilter) {
-            case ALL -> "caustiq.browser.source_all";
-            case FOLDERS -> "caustiq.browser.source_folders";
-            case ZIP_ARCHIVES -> "caustiq.browser.source_archives";
+            case ALL -> "caustiq.browser.filter_all";
+            case FOLDERS -> "caustiq.browser.filter_folders";
+            case ZIP_ARCHIVES -> "caustiq.browser.filter_archives";
+            case FAVORITES -> "caustiq.browser.filter_favorites",
+                    CaustiqConfig.get().favoritePackCount();
         });
-        return Component.translatable("caustiq.browser.source_filter", value);
+        return Component.translatable("caustiq.browser.filter", value);
+    }
+
+    private Component favoriteLabel(ShaderPackDescriptor pack) {
+        return Component.translatable(CaustiqConfig.get().isFavoritePack(pack.favoriteKey())
+                ? "caustiq.browser.unfavorite" : "caustiq.browser.favorite");
+    }
+
+    private void toggleFavorite(ShaderPackDescriptor pack, Button button) {
+        ShaderPackFavorites.ToggleResult result =
+                CaustiqConfig.get().toggleFavoritePack(pack.favoriteKey());
+        switch (result) {
+            case ADDED -> {
+                actionFeedback = Component.translatable("caustiq.browser.favorite_added");
+                actionFeedbackColor = 0xFF88DD88;
+            }
+            case REMOVED -> {
+                actionFeedback = Component.translatable("caustiq.browser.favorite_removed");
+                actionFeedbackColor = 0xFF88DD88;
+            }
+            case LIMIT_REACHED -> {
+                actionFeedback = Component.translatable("caustiq.browser.favorite_limit",
+                        ShaderPackFavorites.MAX_FAVORITES);
+                actionFeedbackColor = 0xFFFFAA00;
+            }
+            case SAVE_FAILED -> {
+                actionFeedback = Component.translatable("caustiq.browser.favorite_save_failed");
+                actionFeedbackColor = 0xFFFF7777;
+            }
+        }
+
+        if (result == ShaderPackFavorites.ToggleResult.ADDED
+                || result == ShaderPackFavorites.ToggleResult.REMOVED) {
+            if (sourceFilter == ShaderPackBrowserModel.SourceFilter.FAVORITES
+                    && result == ShaderPackFavorites.ToggleResult.REMOVED) {
+                rebuildResults();
+                setFocused(searchField);
+                return;
+            }
+            button.setMessage(favoriteLabel(pack));
+        }
+        setFocused(button);
     }
 
     private Component sortOrderLabel() {

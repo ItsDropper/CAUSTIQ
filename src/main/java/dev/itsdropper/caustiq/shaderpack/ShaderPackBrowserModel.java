@@ -3,6 +3,7 @@ package dev.itsdropper.caustiq.shaderpack;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /** Pure filtering and ordering rules for the in-game shader-pack browser. */
 public final class ShaderPackBrowserModel {
@@ -18,9 +19,20 @@ public final class ShaderPackBrowserModel {
             SourceFilter sourceFilter,
             SortOrder sortOrder
     ) {
+        return apply(packs, query, sourceFilter, sortOrder, Set.of());
+    }
+
+    public static List<ShaderPackDescriptor> apply(
+            List<ShaderPackDescriptor> packs,
+            String query,
+            SourceFilter sourceFilter,
+            SortOrder sortOrder,
+            Set<String> favoritePackKeys
+    ) {
         Objects.requireNonNull(packs, "packs");
         Objects.requireNonNull(sourceFilter, "sourceFilter");
         Objects.requireNonNull(sortOrder, "sortOrder");
+        Objects.requireNonNull(favoritePackKeys, "favoritePackKeys");
 
         Comparator<ShaderPackDescriptor> order = switch (sortOrder) {
             case NAME -> BY_NAME;
@@ -37,6 +49,7 @@ public final class ShaderPackBrowserModel {
                     case ALL -> true;
                     case FOLDERS -> pack.sourceType() == ShaderPackSourceType.DIRECTORY;
                     case ZIP_ARCHIVES -> pack.sourceType() == ShaderPackSourceType.ZIP_ARCHIVE;
+                    case FAVORITES -> favoritePackKeys.contains(pack.favoriteKey());
                 })
                 .sorted(order)
                 .toList();
@@ -45,13 +58,15 @@ public final class ShaderPackBrowserModel {
     public enum SourceFilter {
         ALL,
         FOLDERS,
-        ZIP_ARCHIVES;
+        ZIP_ARCHIVES,
+        FAVORITES;
 
         public SourceFilter next() {
             return switch (this) {
                 case ALL -> FOLDERS;
                 case FOLDERS -> ZIP_ARCHIVES;
-                case ZIP_ARCHIVES -> ALL;
+                case ZIP_ARCHIVES -> FAVORITES;
+                case FAVORITES -> ALL;
             };
         }
     }
