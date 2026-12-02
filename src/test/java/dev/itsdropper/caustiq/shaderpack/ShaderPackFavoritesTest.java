@@ -32,6 +32,13 @@ class ShaderPackFavoritesTest {
     }
 
     @Test
+    void missingLegacyPropertyAndRoundTripsAreHandled() {
+        assertTrue(ShaderPackFavorites.parse(null).isEmpty());
+        Set<String> favorites = Set.of(key(2), key(7), key(11));
+        assertEquals(favorites, ShaderPackFavorites.parse(ShaderPackFavorites.serialize(favorites)));
+    }
+
+    @Test
     void serializesKeysInStableSortedOrder() {
         assertEquals(key(1) + "," + key(2),
                 ShaderPackFavorites.serialize(new LinkedHashSet<>(Set.of(key(2), key(1)))));

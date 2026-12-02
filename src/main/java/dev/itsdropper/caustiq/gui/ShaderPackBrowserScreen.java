@@ -4,6 +4,7 @@ import dev.itsdropper.caustiq.CaustiqClient;
 import dev.itsdropper.caustiq.CaustiqConfig;
 import dev.itsdropper.caustiq.shaderpack.ShaderPackBrowserModel;
 import dev.itsdropper.caustiq.shaderpack.ShaderPackDescriptor;
+import dev.itsdropper.caustiq.shaderpack.ShaderPackFavorites;
 import dev.itsdropper.caustiq.shaderpack.ShaderPackRefreshStatus;
 import dev.itsdropper.caustiq.shaderpack.ShaderPackScanResult;
 import dev.itsdropper.caustiq.shaderpack.ShaderPackSourceType;
@@ -240,13 +241,13 @@ public final class ShaderPackBrowserScreen extends Screen {
     }
 
     private Component filterLabel() {
-        Component value = Component.translatable(switch (sourceFilter) {
-            case ALL -> "caustiq.browser.filter_all";
-            case FOLDERS -> "caustiq.browser.filter_folders";
-            case ZIP_ARCHIVES -> "caustiq.browser.filter_archives";
-            case FAVORITES -> "caustiq.browser.filter_favorites",
-                    CaustiqConfig.get().favoritePackCount();
-        });
+        Component value = switch (sourceFilter) {
+            case ALL -> Component.translatable("caustiq.browser.filter_all");
+            case FOLDERS -> Component.translatable("caustiq.browser.filter_folders");
+            case ZIP_ARCHIVES -> Component.translatable("caustiq.browser.filter_archives");
+            case FAVORITES -> Component.translatable("caustiq.browser.filter_favorites",
+                    CaustiqConfig.get().favoritePackCount());
+        };
         return Component.translatable("caustiq.browser.filter", value);
     }
 
