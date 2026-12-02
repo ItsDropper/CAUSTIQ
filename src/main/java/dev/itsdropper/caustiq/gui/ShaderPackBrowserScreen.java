@@ -37,6 +37,7 @@ public final class ShaderPackBrowserScreen extends Screen {
     private Button nextPageButton;
     private Button backButton;
     private Button refreshButton;
+    private Button filterButton;
     private Component actionFeedback;
     private int actionFeedbackColor = 0xFF88DD88;
 
@@ -69,13 +70,14 @@ public final class ShaderPackBrowserScreen extends Screen {
                     setFocused(searchField);
                 }).bounds(left + 262, 44, 48, 20).build());
 
-        addRenderableWidget(Button.builder(filterLabel(), button -> {
+        filterButton = Button.builder(filterLabel(), button -> {
             sourceFilter = sourceFilter.next();
             page = 0;
             actionFeedback = null;
             button.setMessage(filterLabel());
             rebuildResults();
-        }).bounds(left, 70, 152, 20).build());
+        }).bounds(left, 70, 152, 20).build();
+        addRenderableWidget(filterButton);
         addRenderableWidget(Button.builder(sortOrderLabel(), button -> {
             sortOrder = sortOrder.next();
             page = 0;
@@ -123,13 +125,13 @@ public final class ShaderPackBrowserScreen extends Screen {
                         ? Component.translatable("caustiq.browser.scan_in_progress")
                         : Component.translatable("caustiq.browser.scan_not_completed");
             } else if (sourceFilter == ShaderPackBrowserModel.SourceFilter.FAVORITES
-                    && CaustiqConfig.get().favoritePackCount() == 0) {
-                empty = Component.translatable("caustiq.browser.no_favorites");
-            } else if (sourceFilter == ShaderPackBrowserModel.SourceFilter.FAVORITES
-                    && query.isBlank()) {
+                    && CaustiqConfig.get().favoritePackCount() > 0 && query.isBlank()) {
                 empty = Component.translatable("caustiq.browser.no_installed_favorites");
             } else if (scan.packs().isEmpty()) {
                 empty = Component.translatable("caustiq.browser.empty");
+            } else if (sourceFilter == ShaderPackBrowserModel.SourceFilter.FAVORITES
+                    && CaustiqConfig.get().favoritePackCount() == 0) {
+                empty = Component.translatable("caustiq.browser.no_favorites");
             } else {
                 empty = Component.translatable("caustiq.browser.no_matches");
             }
@@ -281,6 +283,7 @@ public final class ShaderPackBrowserScreen extends Screen {
 
         if (result == ShaderPackFavorites.ToggleResult.ADDED
                 || result == ShaderPackFavorites.ToggleResult.REMOVED) {
+            if (filterButton != null) filterButton.setMessage(filterLabel());
             if (sourceFilter == ShaderPackBrowserModel.SourceFilter.FAVORITES
                     && result == ShaderPackFavorites.ToggleResult.REMOVED) {
                 rebuildResults();
