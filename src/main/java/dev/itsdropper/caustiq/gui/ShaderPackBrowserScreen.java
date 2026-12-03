@@ -19,6 +19,7 @@ import net.minecraft.util.FormattedCharSequence;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /** Live-searchable, filterable and keyboard-accessible browser for discovered shader packs. */
 public final class ShaderPackBrowserScreen extends Screen {
