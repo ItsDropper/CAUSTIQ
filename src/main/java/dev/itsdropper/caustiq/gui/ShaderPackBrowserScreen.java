@@ -275,11 +275,15 @@ public final class ShaderPackBrowserScreen extends Screen {
 
     private void updateCleanMissingFavoritesButton(ShaderPackRefreshStatus status) {
         cleanMissingFavoritesButton.setMessage(cleanMissingFavoritesLabel());
-        cleanMissingFavoritesButton.active = sourceFilter == ShaderPackBrowserModel.SourceFilter.FAVORITES
+        cleanMissingFavoritesButton.active = CaustiqClient.scanResult() != null
+                && sourceFilter == ShaderPackBrowserModel.SourceFilter.FAVORITES
                 && !status.isScanning() && !missingFavoriteKeys().isEmpty();
     }
 
     private void cleanMissingFavorites() {
+        if (CaustiqClient.scanResult() == null || CaustiqClient.refreshStatus().isScanning()) {
+            return;
+        }
         ShaderPackFavorites.PruneResult result =
                 CaustiqConfig.get().removeMissingFavoritePacks(installedFavoriteKeys());
         if (result.saveFailed()) {
