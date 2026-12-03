@@ -1,6 +1,7 @@
 package dev.itsdropper.caustiq.shaderpack;
 
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
@@ -48,6 +49,54 @@ public final class ShaderPackFavorites {
             sorted.add(key);
         }
         return String.join(",", sorted);
+    }
+
+    /** Returns saved favorite keys that are not present in the latest completed scan. */
+    public static Set<String> missing(Collection<String> favorites, Collection<String> installedKeys) {
+        Objects.requireNonNull(favorites, "favorites");
+        Objects.requireNonNull(installedKeys, "installedKeys");
+        Set<String> installed = new HashSet<>(installedKeys);
+        Set<String> missing = new TreeSet<>();
+        for (String key : favorites) {
+            if (isValidKey(key) && !installed.contains(key)) missing.add(key);
+        }
+        return Set.copyOf(missing);
+    }
+
+    /**
+     * Removes favorites absent from a completed scan. A failed write restores the exact
+     * previous set, including insertion order, so the UI can safely offer a retry.
+     */
+    public static PruneResult removeMissing(
+            Set<String> favorites,
+            Collection<String> installedKeys,
+            BooleanSupplier persist
+    ) {
+        Objects.requireNonNull(favorites, "favorites");
+        Objects.requireNonNull(persist, "persist");
+        Set<String> missing = missing(favorites, installedKeys);
+        if (missing.isEmpty()) return new PruneResult(0, false);
+
+        Set<String> original = new LinkedHashSet<>(favorites);
+        favorites.removeAll(missing);
+        try {
+            if (persist.getAsBoolean()) return new PruneResult(missing.size(), false);
+        } catch (RuntimeException failure) {
+            favorites.clear();
+            favorites.addAll(original);
+            return new PruneResult(0, true);
+        }
+        favorites.clear();
+        favorites.addAll(original);
+        return new PruneResult(0, true);
+    }
+
+    public record PruneResult(int removed, boolean saveFailed) {
+        public PruneResult {
+            if (removed < 0 || (removed > 0 && saveFailed)) {
+                throw new IllegalArgumentException("Invalid favorite cleanup result");
+            }
+        }
     }
 
     /**

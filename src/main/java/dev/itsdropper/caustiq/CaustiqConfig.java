@@ -50,6 +50,16 @@ public final class CaustiqConfig {
         return favoritePacks.size();
     }
 
+    /** Removes favorites missing from the latest completed scan, rolling back on save failure. */
+    public synchronized ShaderPackFavorites.PruneResult removeMissingFavoritePacks(Set<String> installedKeys) {
+        try {
+            return ShaderPackFavorites.removeMissing(favoritePacks, installedKeys, this::save);
+        } catch (RuntimeException failure) {
+            CaustiqClient.LOGGER.error("Unable to clean missing Caustiq shader-pack favorites", failure);
+            return new ShaderPackFavorites.PruneResult(0, true);
+        }
+    }
+
     /** Toggles a saved pack favorite and rolls back the in-memory change if saving fails. */
     public synchronized ShaderPackFavorites.ToggleResult toggleFavoritePack(String favoriteKey) {
         try {

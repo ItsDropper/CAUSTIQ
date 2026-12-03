@@ -59,6 +59,52 @@ class ShaderPackFavoritesTest {
     }
 
     @Test
+    void findsAndRemovesOnlyFavoritesMissingFromTheInstalledScan() {
+        Set<String> favorites = new LinkedHashSet<>(Set.of(key(1), key(2), key(3)));
+        Set<String> installed = Set.of(key(2), key(3), key(4));
+        assertEquals(Set.of(key(1)), ShaderPackFavorites.missing(favorites, installed));
+
+        ShaderPackFavorites.PruneResult result =
+                ShaderPackFavorites.removeMissing(favorites, installed, () -> true);
+        assertEquals(new ShaderPackFavorites.PruneResult(1, false), result);
+        assertEquals(Set.of(key(2), key(3)), favorites);
+    }
+
+    @Test
+    void cleanupDoesNotWriteWhenEveryFavoriteIsInstalled() {
+        Set<String> favorites = new LinkedHashSet<>(Set.of(key(1), key(2)));
+        AtomicInteger saves = new AtomicInteger();
+        assertEquals(new ShaderPackFavorites.PruneResult(0, false),
+                ShaderPackFavorites.removeMissing(favorites, Set.of(key(1), key(2)),
+                        () -> { saves.incrementAndGet(); return true; }));
+        assertEquals(0, saves.get());
+        assertEquals(Set.of(key(1), key(2)), favorites);
+    }
+
+    @Test
+    void cleanupRollsBackCompletelyWhenSavingFailsOrThrows() {
+        Set<String> original = new LinkedHashSet<>(Set.of(key(1), key(2)));
+        Set<String> favorites = new LinkedHashSet<>(original);
+        assertEquals(new ShaderPackFavorites.PruneResult(0, true),
+                ShaderPackFavorites.removeMissing(favorites, Set.of(key(2)), () -> false));
+        assertEquals(original, favorites);
+        assertEquals(new ShaderPackFavorites.PruneResult(0, true),
+                ShaderPackFavorites.removeMissing(favorites, Set.of(key(2)), () -> {
+                    throw new IllegalStateException("disk unavailable");
+                }));
+        assertEquals(original, favorites);
+    }
+
+    @Test
+    void missingFavoritesAreComputedWithoutMutatingEitherInput() {
+        Set<String> favorites = new LinkedHashSet<>(Set.of(key(1), key(2)));
+        Set<String> installed = Set.of(key(2));
+        assertEquals(Set.of(key(1)), ShaderPackFavorites.missing(favorites, installed));
+        assertEquals(Set.of(key(1), key(2)), favorites);
+        assertEquals(Set.of(key(2)), installed);
+    }
+
+    @Test
     void restoresTheOriginalSetWhenSavingFailsForEitherDirection() {
         Set<String> favorites = new LinkedHashSet<>(Set.of(key(1)));
 

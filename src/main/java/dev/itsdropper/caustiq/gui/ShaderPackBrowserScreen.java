@@ -37,6 +37,7 @@ public final class ShaderPackBrowserScreen extends Screen {
     private Button nextPageButton;
     private Button backButton;
     private Button refreshButton;
+    private Button cleanMissingFavoritesButton;
     private Button filterButton;
     private Component actionFeedback;
     private int actionFeedbackColor = 0xFF88DD88;
@@ -87,10 +88,13 @@ public final class ShaderPackBrowserScreen extends Screen {
         }).bounds(left + 160, 70, 150, 20).build());
 
         refreshButton = Button.builder(Component.translatable("caustiq.browser.rescan"),
-                button -> CaustiqClient.toggleShaderPackScan()).bounds(left, 96, 310, 20).build();
+                button -> CaustiqClient.toggleShaderPackScan()).bounds(left, 96, 194, 20).build();
         ShaderPackScanProgressView.updateButton(refreshButton, CaustiqClient.refreshStatus(),
                 "caustiq.browser.rescan", "caustiq.browser.retry_scan");
         addRenderableWidget(refreshButton);
+        cleanMissingFavoritesButton = Button.builder(cleanMissingFavoritesLabel(),
+                button -> cleanMissingFavorites()).bounds(left + 200, 96, 110, 20).build();
+        addRenderableWidget(cleanMissingFavoritesButton);
 
         previousPageButton = Button.builder(Component.translatable("caustiq.browser.previous"),
                 button -> changePage(-1)).bounds(left, height - 56, 100, 20).build();
@@ -143,6 +147,7 @@ public final class ShaderPackBrowserScreen extends Screen {
 
         ShaderPackScanProgressView.updateButton(refreshButton, status,
                 "caustiq.browser.rescan", "caustiq.browser.retry_scan");
+        updateCleanMissingFavoritesButton(status);
         Component statusText = switch (status.state()) {
             case IDLE -> null;
             case STARTUP_SCANNING, SCANNING, CANCELLING ->
@@ -251,6 +256,45 @@ public final class ShaderPackBrowserScreen extends Screen {
                     CaustiqConfig.get().favoritePackCount());
         };
         return Component.translatable("caustiq.browser.filter", value);
+    }
+
+    private Set<String> installedFavoriteKeys() {
+        ShaderPackScanResult scan = CaustiqClient.scanResult();
+        if (scan == null) return Set.of();
+        return scan.packs().stream().map(ShaderPackDescriptor::favoriteKey)
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
+
+    private Set<String> missingFavoriteKeys() {
+        return ShaderPackFavorites.missing(CaustiqConfig.get().favoritePackKeys(), installedFavoriteKeys());
+    }
+
+    private Component cleanMissingFavoritesLabel() {
+        return Component.translatable("caustiq.browser.clean_missing_favorites", missingFavoriteKeys().size());
+    }
+
+    private void updateCleanMissingFavoritesButton(ShaderPackRefreshStatus status) {
+        cleanMissingFavoritesButton.setMessage(cleanMissingFavoritesLabel());
+        cleanMissingFavoritesButton.active = sourceFilter == ShaderPackBrowserModel.SourceFilter.FAVORITES
+                && !status.isScanning() && !missingFavoriteKeys().isEmpty();
+    }
+
+    private void cleanMissingFavorites() {
+        ShaderPackFavorites.PruneResult result =
+                CaustiqConfig.get().removeMissingFavoritePacks(installedFavoriteKeys());
+        if (result.saveFailed()) {
+            actionFeedback = Component.translatable("caustiq.browser.clean_missing_failed");
+            actionFeedbackColor = 0xFFFF7777;
+        } else if (result.removed() == 0) {
+            actionFeedback = Component.translatable("caustiq.browser.clean_missing_none");
+            actionFeedbackColor = 0xFFAAAAAA;
+        } else {
+            actionFeedback = Component.translatable("caustiq.browser.clean_missing_success", result.removed());
+            actionFeedbackColor = 0xFF88DD88;
+        }
+        if (filterButton != null) filterButton.setMessage(filterLabel());
+        rebuildResults();
+        setFocused(cleanMissingFavoritesButton);
     }
 
     private Component favoriteLabel(ShaderPackDescriptor pack) {
