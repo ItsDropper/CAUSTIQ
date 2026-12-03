@@ -40,6 +40,8 @@ public final class ShaderPackBrowserScreen extends Screen {
     private Button refreshButton;
     private Button cleanMissingFavoritesButton;
     private Button filterButton;
+    private ShaderPackScanResult cachedFavoriteScan;
+    private Set<String> missingFavoriteKeys = Set.of();
     private Component actionFeedback;
     private int actionFeedbackColor = 0xFF88DD88;
 
@@ -93,6 +95,7 @@ public final class ShaderPackBrowserScreen extends Screen {
         ShaderPackScanProgressView.updateButton(refreshButton, CaustiqClient.refreshStatus(),
                 "caustiq.browser.rescan", "caustiq.browser.retry_scan");
         addRenderableWidget(refreshButton);
+        refreshMissingFavoriteKeys();
         cleanMissingFavoritesButton = Button.builder(cleanMissingFavoritesLabel(),
                 button -> cleanMissingFavorites()).bounds(left + 200, 96, 110, 20).build();
         addRenderableWidget(cleanMissingFavoritesButton);
@@ -266,19 +269,23 @@ public final class ShaderPackBrowserScreen extends Screen {
                 .collect(java.util.stream.Collectors.toUnmodifiableSet());
     }
 
-    private Set<String> missingFavoriteKeys() {
-        return ShaderPackFavorites.missing(CaustiqConfig.get().favoritePackKeys(), installedFavoriteKeys());
+    private void refreshMissingFavoriteKeys() {
+        ShaderPackScanResult scan = CaustiqClient.scanResult();
+        cachedFavoriteScan = scan;
+        missingFavoriteKeys = scan == null ? Set.of()
+                : ShaderPackFavorites.missing(CaustiqConfig.get().favoritePackKeys(), installedFavoriteKeys());
     }
 
     private Component cleanMissingFavoritesLabel() {
-        return Component.translatable("caustiq.browser.clean_missing_favorites", missingFavoriteKeys().size());
+        return Component.translatable("caustiq.browser.clean_missing_favorites", missingFavoriteKeys.size());
     }
 
     private void updateCleanMissingFavoritesButton(ShaderPackRefreshStatus status) {
+        if (CaustiqClient.scanResult() != cachedFavoriteScan) refreshMissingFavoriteKeys();
         cleanMissingFavoritesButton.setMessage(cleanMissingFavoritesLabel());
-        cleanMissingFavoritesButton.active = CaustiqClient.scanResult() != null
+        cleanMissingFavoritesButton.active = cachedFavoriteScan != null
                 && sourceFilter == ShaderPackBrowserModel.SourceFilter.FAVORITES
-                && !status.isScanning() && !missingFavoriteKeys().isEmpty();
+                && !status.isScanning() && !missingFavoriteKeys.isEmpty();
     }
 
     private void cleanMissingFavorites() {
@@ -297,7 +304,9 @@ public final class ShaderPackBrowserScreen extends Screen {
             actionFeedback = Component.translatable("caustiq.browser.clean_missing_success", result.removed());
             actionFeedbackColor = 0xFF88DD88;
         }
+        refreshMissingFavoriteKeys();
         if (filterButton != null) filterButton.setMessage(filterLabel());
+        updateCleanMissingFavoritesButton(CaustiqClient.refreshStatus());
         rebuildResults();
         setFocused(cleanMissingFavoritesButton);
     }
