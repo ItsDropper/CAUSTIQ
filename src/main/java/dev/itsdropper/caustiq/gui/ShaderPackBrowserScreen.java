@@ -138,7 +138,7 @@ public final class ShaderPackBrowserScreen extends Screen {
             } else if (sourceFilter == ShaderPackBrowserModel.SourceFilter.SELECTED) {
                 empty = Component.translatable("caustiq.browser.selected_pack_unavailable");
             } else if (sourceFilter == ShaderPackBrowserModel.SourceFilter.FAVORITES
-                    && CaustiqConfig.get().favoritePackCount() > 0 && query.isBlank())
+                    && CaustiqConfig.get().favoritePackCount() > 0 && query.isBlank()) {
                 empty = Component.translatable("caustiq.browser.no_installed_favorites");
             } else if (scan.packs().isEmpty()) {
                 empty = Component.translatable("caustiq.browser.empty");
