@@ -87,6 +87,30 @@ class ShaderPackBrowserModelTest {
     }
 
     @Test
+    void filtersTheCurrentlySelectedPackAndCombinesItWithSearch() {
+        assertEquals(List.of("Photon"),
+                names(ShaderPackBrowserModel.apply(packs, "", SourceFilter.SELECTED,
+                        SortOrder.NAME, Set.of(), "photon")));
+        assertEquals(List.of("Photon"),
+                names(ShaderPackBrowserModel.apply(packs, "folder photon", SourceFilter.SELECTED,
+                        SortOrder.NAME, Set.of(), "photon")));
+        assertEquals(List.of(),
+                ShaderPackBrowserModel.apply(packs, "", SourceFilter.SELECTED,
+                        SortOrder.NAME, Set.of(), "not-installed"));
+        assertEquals(List.of(),
+                ShaderPackBrowserModel.apply(packs, "", SourceFilter.SELECTED,
+                        SortOrder.NAME, Set.of(), ""));
+    }
+
+    @Test
+    void selectedFilterDoesNotIncludeFavoritesOrOtherInstalledPacks() {
+        Set<String> favorites = Set.of(packs.get(0).favoriteKey(), packs.get(1).favoriteKey());
+        assertEquals(List.of("Photon"),
+                names(ShaderPackBrowserModel.apply(packs, "", SourceFilter.SELECTED,
+                        SortOrder.MOST_SHADERS, favorites, "photon")));
+    }
+
+    @Test
     void favoriteIdentityDistinguishesFolderAndArchiveWithTheSamePackId() {
         ShaderPackDescriptor folder = pack("same-id", "Same", "/packs/Same",
                 ShaderPackSourceType.DIRECTORY, 1, 1);
@@ -112,7 +136,8 @@ class ShaderPackBrowserModelTest {
         assertEquals(SourceFilter.FOLDERS, SourceFilter.ALL.next());
         assertEquals(SourceFilter.ZIP_ARCHIVES, SourceFilter.FOLDERS.next());
         assertEquals(SourceFilter.FAVORITES, SourceFilter.ZIP_ARCHIVES.next());
-        assertEquals(SourceFilter.ALL, SourceFilter.FAVORITES.next());
+        assertEquals(SourceFilter.SELECTED, SourceFilter.FAVORITES.next());
+        assertEquals(SourceFilter.ALL, SourceFilter.SELECTED.next());
         assertEquals(SortOrder.MOST_SHADERS, SortOrder.NAME.next());
         assertEquals(SortOrder.LARGEST, SortOrder.MOST_SHADERS.next());
         assertEquals(SortOrder.NAME, SortOrder.LARGEST.next());
@@ -128,6 +153,9 @@ class ShaderPackBrowserModelTest {
                 () -> ShaderPackBrowserModel.apply(packs, "", SourceFilter.ALL, null));
         assertThrows(NullPointerException.class,
                 () -> ShaderPackBrowserModel.apply(packs, "", SourceFilter.ALL, SortOrder.NAME, null));
+        assertThrows(NullPointerException.class,
+                () -> ShaderPackBrowserModel.apply(packs, "", SourceFilter.SELECTED,
+                        SortOrder.NAME, Set.of(), null));
     }
 
     private static List<String> names(List<ShaderPackDescriptor> packs) {

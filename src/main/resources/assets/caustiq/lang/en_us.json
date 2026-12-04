@@ -254,5 +254,8 @@
   "caustiq.scan.inspecting_count": "Inspecting candidate %s of %s",
   "caustiq.scan.inspected_count": "Inspected %s of %s candidates",
   "caustiq.browser.retry_scan": "Retry scan",
-  "caustiq.diagnostics.scanning_short": "Scanning..."
+  "caustiq.diagnostics.scanning_short": "Scanning...",
+  "caustiq.browser.filter_selected": "Selected pack",
+  "caustiq.browser.no_selected_pack": "No shader pack is selected. Choose a pack in settings, then return to this filter.",
+  "caustiq.browser.selected_pack_unavailable": "The selected pack is not in the latest completed scan. Rescan shaderpacks or choose another pack."
 }

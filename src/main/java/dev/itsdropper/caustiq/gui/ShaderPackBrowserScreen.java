@@ -132,8 +132,13 @@ public final class ShaderPackBrowserScreen extends Screen {
                 empty = status.isScanning()
                         ? Component.translatable("caustiq.browser.scan_in_progress")
                         : Component.translatable("caustiq.browser.scan_not_completed");
+            } else if (sourceFilter == ShaderPackBrowserModel.SourceFilter.SELECTED
+                    && CaustiqConfig.get().selectedPackId().isBlank()) {
+                empty = Component.translatable("caustiq.browser.no_selected_pack");
+            } else if (sourceFilter == ShaderPackBrowserModel.SourceFilter.SELECTED) {
+                empty = Component.translatable("caustiq.browser.selected_pack_unavailable");
             } else if (sourceFilter == ShaderPackBrowserModel.SourceFilter.FAVORITES
-                    && CaustiqConfig.get().favoritePackCount() > 0 && query.isBlank()) {
+                    && CaustiqConfig.get().favoritePackCount() > 0 && query.isBlank())
                 empty = Component.translatable("caustiq.browser.no_installed_favorites");
             } else if (scan.packs().isEmpty()) {
                 empty = Component.translatable("caustiq.browser.empty");
@@ -186,7 +191,7 @@ public final class ShaderPackBrowserScreen extends Screen {
         ShaderPackScanResult scan = CaustiqClient.scanResult();
         return scan == null ? List.of()
                 : ShaderPackBrowserModel.apply(scan.packs(), query, sourceFilter, sortOrder,
-                        CaustiqConfig.get().favoritePackKeys());
+                        CaustiqConfig.get().favoritePackKeys(), CaustiqConfig.get().selectedPackId());
     }
 
     private void rebuildResults() {
@@ -258,6 +263,7 @@ public final class ShaderPackBrowserScreen extends Screen {
             case ZIP_ARCHIVES -> Component.translatable("caustiq.browser.filter_archives");
             case FAVORITES -> Component.translatable("caustiq.browser.filter_favorites",
                     CaustiqConfig.get().favoritePackCount());
+            case SELECTED -> Component.translatable("caustiq.browser.filter_selected");
         };
         return Component.translatable("caustiq.browser.filter", value);
     }

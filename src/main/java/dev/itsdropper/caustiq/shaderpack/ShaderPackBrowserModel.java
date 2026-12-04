@@ -19,7 +19,7 @@ public final class ShaderPackBrowserModel {
             SourceFilter sourceFilter,
             SortOrder sortOrder
     ) {
-        return apply(packs, query, sourceFilter, sortOrder, Set.of());
+        return apply(packs, query, sourceFilter, sortOrder, Set.of(), "");
     }
 
     public static List<ShaderPackDescriptor> apply(
@@ -29,10 +29,22 @@ public final class ShaderPackBrowserModel {
             SortOrder sortOrder,
             Set<String> favoritePackKeys
     ) {
+        return apply(packs, query, sourceFilter, sortOrder, favoritePackKeys, "");
+    }
+
+    public static List<ShaderPackDescriptor> apply(
+            List<ShaderPackDescriptor> packs,
+            String query,
+            SourceFilter sourceFilter,
+            SortOrder sortOrder,
+            Set<String> favoritePackKeys,
+            String selectedPackId
+    ) {
         Objects.requireNonNull(packs, "packs");
         Objects.requireNonNull(sourceFilter, "sourceFilter");
         Objects.requireNonNull(sortOrder, "sortOrder");
         Objects.requireNonNull(favoritePackKeys, "favoritePackKeys");
+        Objects.requireNonNull(selectedPackId, "selectedPackId");
 
         Comparator<ShaderPackDescriptor> order = switch (sortOrder) {
             case NAME -> BY_NAME;
@@ -50,6 +62,7 @@ public final class ShaderPackBrowserModel {
                     case FOLDERS -> pack.sourceType() == ShaderPackSourceType.DIRECTORY;
                     case ZIP_ARCHIVES -> pack.sourceType() == ShaderPackSourceType.ZIP_ARCHIVE;
                     case FAVORITES -> favoritePackKeys.contains(pack.favoriteKey());
+                    case SELECTED -> !selectedPackId.isBlank() && selectedPackId.equals(pack.id());
                 })
                 .sorted(order)
                 .toList();
@@ -59,14 +72,16 @@ public final class ShaderPackBrowserModel {
         ALL,
         FOLDERS,
         ZIP_ARCHIVES,
-        FAVORITES;
+        FAVORITES,
+        SELECTED;
 
         public SourceFilter next() {
             return switch (this) {
                 case ALL -> FOLDERS;
                 case FOLDERS -> ZIP_ARCHIVES;
                 case ZIP_ARCHIVES -> FAVORITES;
-                case FAVORITES -> ALL;
+                case FAVORITES -> SELECTED;
+                case SELECTED -> ALL;
             };
         }
     }
