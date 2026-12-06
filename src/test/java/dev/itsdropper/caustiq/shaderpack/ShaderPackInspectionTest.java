@@ -178,6 +178,16 @@ class ShaderPackInspectionTest {
         assertThrows(IllegalArgumentException.class, () ->
                 new ShaderPackInspection.StageInventory(-1, 0, 0, 0, 0, 0, 0));
     }
+    @Test
+    void stageInventorySummaryHasAllSevenTranslatedPlaceholders() throws IOException {
+        try (var input = ShaderPackInspectionTest.class.getResourceAsStream(
+                "/assets/caustiq/lang/en_us.json")) {
+            assertNotNull(input, "English language resource must be available to tests");
+            String translations = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+            assertTrue(translations.contains(
+                    "\"caustiq.inspector.stages\": \"Stages by filename — VSH %s · FSH %s · GSH %s · CSH %s · TCS %s · TES %s · GLSL files %s\""));
+        }
+    }
     private ShaderPackDescriptor discoverOnlyPack(Path packs) throws IOException {
         ShaderPackScanResult result = new ShaderPackScanner().scan(packs);
         assertEquals(1, result.packs().size(), () -> "Unexpected scan issues: " + result.issues());
