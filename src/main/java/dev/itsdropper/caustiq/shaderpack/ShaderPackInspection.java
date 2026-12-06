@@ -49,7 +49,7 @@ public record ShaderPackInspection(
 
     /** Counts recognized shader stages from filenames only; this is inventory, not compatibility validation. */
     public StageInventory stageInventory() {
-        int vertex = 0, fragment = 0, geometry = 0, compute = 0, tessControl = 0, tessEvaluation = 0, shared = 0;
+        int vertex = 0, fragment = 0, geometry = 0, compute = 0, tessControl = 0, tessEvaluation = 0, glslFiles = 0;
         for (String file : files) {
             int slash = file.lastIndexOf('/');
             int dot = file.lastIndexOf('.');
@@ -68,7 +68,7 @@ public record ShaderPackInspection(
         return new StageInventory(vertex, fragment, geometry, compute, tessControl, tessEvaluation, glslFiles);
     }
 
-    /** Filename-derived stage counts; shared GLSL includes are not shader entry points. */
+    /** Filename-derived stage counts; GLSL files are counted separately from stage entry points. */
     public record StageInventory(int vertex, int fragment, int geometry, int compute,
                                  int tessControl, int tessEvaluation, int glslFiles) {
         public StageInventory {
