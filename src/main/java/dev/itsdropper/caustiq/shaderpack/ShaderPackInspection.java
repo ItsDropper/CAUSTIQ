@@ -61,19 +61,19 @@ public record ShaderPackInspection(
                 case "csh" -> compute++;
                 case "tcs" -> tessControl++;
                 case "tes" -> tessEvaluation++;
-                case "glsl" -> shared++;
+                case "glsl" -> glslFiles++;
                 default -> { }
             }
         }
-        return new StageInventory(vertex, fragment, geometry, compute, tessControl, tessEvaluation, shared);
+        return new StageInventory(vertex, fragment, geometry, compute, tessControl, tessEvaluation, glslFiles);
     }
 
     /** Filename-derived stage counts; shared GLSL includes are not shader entry points. */
     public record StageInventory(int vertex, int fragment, int geometry, int compute,
-                                 int tessControl, int tessEvaluation, int shared) {
+                                 int tessControl, int tessEvaluation, int glslFiles) {
         public StageInventory {
             if (vertex < 0 || fragment < 0 || geometry < 0 || compute < 0 || tessControl < 0
-                    || tessEvaluation < 0 || shared < 0) {
+                    || tessEvaluation < 0 || glslFiles < 0) {
                 throw new IllegalArgumentException("Shader stage counts cannot be negative");
             }
         }
@@ -83,7 +83,7 @@ public record ShaderPackInspection(
         public String summary() {
             return "VSH=" + vertex + ", FSH=" + fragment + ", GSH=" + geometry
                     + ", CSH=" + compute + ", TCS=" + tessControl + ", TES=" + tessEvaluation
-                    + ", GLSL includes=" + shared;
+                    + ", GLSL files=" + glslFiles;
         }
     }
 
