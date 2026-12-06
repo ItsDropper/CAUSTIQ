@@ -80,6 +80,15 @@ public record ShaderPackInspection(
         public int entryPointCount() {
             return vertex + fragment + geometry + compute + tessControl + tessEvaluation;
         }
+        public String summary() {
+
+            return "VSH=" + vertex + ", FSH=" + fragment + ", GSH=" + geometry
+
+                    + ", CSH=" + compute + ", TCS=" + tessControl + ", TES=" + tessEvaluation
+
+                    + ", GLSL includes=" + shared;
+
+        }
     }
     /** Creates a bounded support report containing relative filenames, never absolute paths or shader source. */
     public String createReport() {
@@ -94,7 +103,7 @@ public record ShaderPackInspection(
                 .append("Layout: ").append(pack.layout().name().replace('_', ' ')).append('\n')
                 .append("Shader source files: ").append(pack.shaderFileCount()).append('\n')
                 .append("Pipeline entry points: ").append(pack.pipelineEntryPointCount()).append('\n')
-                .append("Filename-derived shader stages: ").append(stageInventory()).append('\n')
+                .append("Filename-derived shader stages: ").append(stageInventory().summary()).append('\n')
                 .append("Declared uncompressed size: ").append(pack.declaredUncompressedBytes()).append(" bytes\n");
         if (metadataOptionCount >= 0) {
             report.append("Pack options: ").append(metadataOptionCount).append('\n');
