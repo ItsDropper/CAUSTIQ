@@ -47,6 +47,40 @@ public record ShaderPackInspection(
         }
     }
 
+    /** Counts recognized shader stages from filenames only; this is inventory, not compatibility validation. */
+    public StageInventory stageInventory() {
+        int vertex = 0, fragment = 0, geometry = 0, compute = 0, tessControl = 0, tessEvaluation = 0, shared = 0;
+        for (String file : files) {
+            int slash = file.lastIndexOf('/');
+            int dot = file.lastIndexOf('.');
+            if (dot <= slash || dot == file.length() - 1) continue;
+            switch (file.substring(dot + 1).toLowerCase(java.util.Locale.ROOT)) {
+                case "vsh" -> vertex++;
+                case "fsh" -> fragment++;
+                case "gsh" -> geometry++;
+                case "csh" -> compute++;
+                case "tcs" -> tessControl++;
+                case "tes" -> tessEvaluation++;
+                case "glsl" -> shared++;
+                default -> { }
+            }
+        }
+        return new StageInventory(vertex, fragment, geometry, compute, tessControl, tessEvaluation, shared);
+    }
+
+    /** Filename-derived stage counts; shared GLSL includes are not shader entry points. */
+    public record StageInventory(int vertex, int fragment, int geometry, int compute,
+                                 int tessControl, int tessEvaluation, int shared) {
+        public StageInventory {
+            if (vertex < 0 || fragment < 0 || geometry < 0 || compute < 0 || tessControl < 0
+                    || tessEvaluation < 0 || shared < 0) {
+                throw new IllegalArgumentException("Shader stage counts cannot be negative");
+            }
+        }
+        public int entryPointCount() {
+            return vertex + fragment + geometry + compute + tessControl + tessEvaluation;
+        }
+    }
     /** Creates a bounded support report containing relative filenames, never absolute paths or shader source. */
     public String createReport() {
         String sourceName = pack.source().getFileName() == null
@@ -60,6 +94,7 @@ public record ShaderPackInspection(
                 .append("Layout: ").append(pack.layout().name().replace('_', ' ')).append('\n')
                 .append("Shader source files: ").append(pack.shaderFileCount()).append('\n')
                 .append("Pipeline entry points: ").append(pack.pipelineEntryPointCount()).append('\n')
+                .append("Filename-derived shader stages: ").append(stageInventory()).append('\n')
                 .append("Declared uncompressed size: ").append(pack.declaredUncompressedBytes()).append(" bytes\n");
         if (metadataOptionCount >= 0) {
             report.append("Pack options: ").append(metadataOptionCount).append('\n');
