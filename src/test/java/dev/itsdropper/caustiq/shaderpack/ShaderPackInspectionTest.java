@@ -169,7 +169,7 @@ class ShaderPackInspectionTest {
                 "include", "folder.with.dot/README", ".hidden", "shader.vsh.", "notes.txt"), 0, "");
         ShaderPackInspection.StageInventory stages = inspection.stageInventory();
         assertEquals(0, stages.entryPointCount());
-        assertEquals(0, stages.shared());
+        assertEquals(0, stages.glslFiles());
         assertEquals("VSH=0, FSH=0, GSH=0, CSH=0, TCS=0, TES=0, GLSL files=0", stages.summary());
     }
 
