@@ -156,11 +156,27 @@ class ShaderPackInspectionTest {
         assertEquals(1, stages.shared());
         assertEquals(8, stages.entryPointCount());
         String report = inspection.createReport();
-        assertTrue(report.contains("Filename-derived shader stages: StageInventory["));
-        assertTrue(report.contains("vertex=2"));
-        assertTrue(report.contains("fragment=2"));
+        assertTrue(report.contains("Filename-derived shader stages: VSH=2, FSH=2, GSH=1, CSH=1, TCS=1, TES=1, GLSL includes=1"));
         assertFalse(report.contains("void main"));
         assertFalse(report.contains(temporaryDirectory.toString()));
+    }
+    @Test
+    void ignoresUnknownExtensionsAndDotDirectoriesWhenCountingStages() {
+        ShaderPackDescriptor pack = new ShaderPackDescriptor(
+                "test-pack", "Test Pack", temporaryDirectory.resolve("shaderpacks/Test Pack"),
+                "", ShaderPackSourceType.DIRECTORY, ShaderPackLayout.OPTIFINE_STYLE, 0, 0, 0);
+        ShaderPackInspection inspection = new ShaderPackInspection(pack, List.of(
+                "include", "folder.with.dot/README", ".hidden", "shader.vsh.", "notes.txt"), 0, "");
+        ShaderPackInspection.StageInventory stages = inspection.stageInventory();
+        assertEquals(0, stages.entryPointCount());
+        assertEquals(0, stages.shared());
+        assertEquals("VSH=0, FSH=0, GSH=0, CSH=0, TCS=0, TES=0, GLSL includes=0", stages.summary());
+    }
+
+    @Test
+    void rejectsNegativeStageCounts() {
+        assertThrows(IllegalArgumentException.class, () ->
+                new ShaderPackInspection.StageInventory(-1, 0, 0, 0, 0, 0, 0));
     }
     private ShaderPackDescriptor discoverOnlyPack(Path packs) throws IOException {
         ShaderPackScanResult result = new ShaderPackScanner().scan(packs);
