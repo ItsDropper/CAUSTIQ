@@ -237,7 +237,7 @@ public final class ShaderPackInspectorScreen extends Screen {
                         inspection.stageInventory().vertex(), inspection.stageInventory().fragment(),
                         inspection.stageInventory().geometry(), inspection.stageInventory().compute(),
                         inspection.stageInventory().tessControl(), inspection.stageInventory().tessEvaluation(),
-                        inspection.stageInventory().shared()),
+                        inspection.stageInventory().glslFiles()),
                 metadata,
                 Component.translatable("caustiq.inspector.file_count_filtered",
                         filteredFiles.size(), inspection.files().size()),
