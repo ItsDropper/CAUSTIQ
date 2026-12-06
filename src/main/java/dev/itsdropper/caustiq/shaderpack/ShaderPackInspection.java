@@ -81,15 +81,12 @@ public record ShaderPackInspection(
             return vertex + fragment + geometry + compute + tessControl + tessEvaluation;
         }
         public String summary() {
-
             return "VSH=" + vertex + ", FSH=" + fragment + ", GSH=" + geometry
-
                     + ", CSH=" + compute + ", TCS=" + tessControl + ", TES=" + tessEvaluation
-
                     + ", GLSL includes=" + shared;
-
         }
     }
+
     /** Creates a bounded support report containing relative filenames, never absolute paths or shader source. */
     public String createReport() {
         String sourceName = pack.source().getFileName() == null
