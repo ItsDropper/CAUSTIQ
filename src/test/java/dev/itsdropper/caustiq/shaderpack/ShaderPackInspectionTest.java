@@ -153,10 +153,10 @@ class ShaderPackInspectionTest {
         assertEquals(1, stages.compute());
         assertEquals(1, stages.tessControl());
         assertEquals(1, stages.tessEvaluation());
-        assertEquals(1, stages.shared());
+        assertEquals(1, stages.glslFiles());
         assertEquals(8, stages.entryPointCount());
         String report = inspection.createReport();
-        assertTrue(report.contains("Filename-derived shader stages: VSH=2, FSH=2, GSH=1, CSH=1, TCS=1, TES=1, GLSL includes=1"));
+        assertTrue(report.contains("Filename-derived shader stages: VSH=2, FSH=2, GSH=1, CSH=1, TCS=1, TES=1, GLSL files=1"));
         assertFalse(report.contains("void main"));
         assertFalse(report.contains(temporaryDirectory.toString()));
     }
@@ -170,7 +170,7 @@ class ShaderPackInspectionTest {
         ShaderPackInspection.StageInventory stages = inspection.stageInventory();
         assertEquals(0, stages.entryPointCount());
         assertEquals(0, stages.shared());
-        assertEquals("VSH=0, FSH=0, GSH=0, CSH=0, TCS=0, TES=0, GLSL includes=0", stages.summary());
+        assertEquals("VSH=0, FSH=0, GSH=0, CSH=0, TCS=0, TES=0, GLSL files=0", stages.summary());
     }
 
     @Test
