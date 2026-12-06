@@ -27,6 +27,7 @@ public final class ShaderPackInspectorScreen extends Screen {
     private final Screen parent;
     private final ShaderPackDescriptor pack;
     private ShaderPackInspection inspection;
+    private ShaderPackInspection.StageInventory stageInventory;
     private ShaderPackFileBrowserModel fileBrowser;
     private List<String> filteredFiles = List.of();
     private boolean loading;
@@ -56,6 +57,9 @@ public final class ShaderPackInspectorScreen extends Screen {
 
         if (inspection == null && !loading && failureMessage.isEmpty()) {
             startInspection();
+        }
+        if (inspection != null && stageInventory == null) {
+            stageInventory = inspection.stageInventory();
         }
         if (inspection != null && fileBrowser == null) {
             fileBrowser = new ShaderPackFileBrowserModel(inspection.files());
@@ -136,6 +140,7 @@ public final class ShaderPackInspectorScreen extends Screen {
                 failureMessage = summarizeFailure(failure);
             } else {
                 inspection = result;
+                stageInventory = result.stageInventory();
                 fileBrowser = new ShaderPackFileBrowserModel(result.files());
                 filteredFiles = fileBrowser.apply(query, fileFilter);
                 page = 0;
@@ -234,10 +239,10 @@ public final class ShaderPackInspectorScreen extends Screen {
                         descriptor.shaderFileCount(), descriptor.pipelineEntryPointCount(),
                         formatSize(descriptor.declaredUncompressedBytes())),
                 Component.translatable("caustiq.inspector.stages",
-                        inspection.stageInventory().vertex(), inspection.stageInventory().fragment(),
-                        inspection.stageInventory().geometry(), inspection.stageInventory().compute(),
-                        inspection.stageInventory().tessControl(), inspection.stageInventory().tessEvaluation(),
-                        inspection.stageInventory().glslFiles()),
+                        stageInventory.vertex(), stageInventory.fragment(),
+                        stageInventory.geometry(), stageInventory.compute(),
+                        stageInventory.tessControl(), stageInventory.tessEvaluation(),
+                        stageInventory.glslFiles()),
                 metadata,
                 Component.translatable("caustiq.inspector.file_count_filtered",
                         filteredFiles.size(), inspection.files().size()),
