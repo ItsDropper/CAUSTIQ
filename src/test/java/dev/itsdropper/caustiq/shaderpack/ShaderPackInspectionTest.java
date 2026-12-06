@@ -137,6 +137,31 @@ class ShaderPackInspectionTest {
         assertFalse(report.contains(temporaryDirectory.toString()));
     }
 
+    @Test
+    void reportsFilenameDerivedShaderStageInventoryWithoutReadingShaderSource() {
+        ShaderPackDescriptor pack = new ShaderPackDescriptor(
+                "test-pack", "Test Pack", temporaryDirectory.resolve("private/shaderpacks/Test Pack"),
+                "", ShaderPackSourceType.DIRECTORY, ShaderPackLayout.OPTIFINE_STYLE, 7, 6, 0);
+        ShaderPackInspection inspection = new ShaderPackInspection(pack, List.of(
+                "gbuffers_terrain.vsh", "gbuffers_terrain.fsh", "deferred.fsh",
+                "shadow.gsh", "lighting.csh", "surface.tcs", "surface.tes",
+                "lib/common.glsl", "textures/noise.png", "README.txt", "UPPERCASE.VSH"), 0, "");
+        ShaderPackInspection.StageInventory stages = inspection.stageInventory();
+        assertEquals(2, stages.vertex());
+        assertEquals(2, stages.fragment());
+        assertEquals(1, stages.geometry());
+        assertEquals(1, stages.compute());
+        assertEquals(1, stages.tessControl());
+        assertEquals(1, stages.tessEvaluation());
+        assertEquals(1, stages.shared());
+        assertEquals(8, stages.entryPointCount());
+        String report = inspection.createReport();
+        assertTrue(report.contains("Filename-derived shader stages: StageInventory["));
+        assertTrue(report.contains("vertex=2"));
+        assertTrue(report.contains("fragment=2"));
+        assertFalse(report.contains("void main"));
+        assertFalse(report.contains(temporaryDirectory.toString()));
+    }
     private ShaderPackDescriptor discoverOnlyPack(Path packs) throws IOException {
         ShaderPackScanResult result = new ShaderPackScanner().scan(packs);
         assertEquals(1, result.packs().size(), () -> "Unexpected scan issues: " + result.issues());
