@@ -150,6 +150,7 @@
   "caustiq.inspector.filter_properties": "Properties",
   "caustiq.inspector.filter_assets": "Assets",
   "caustiq.inspector.file_count_filtered": "Showing %s of %s file(s)",
+  "caustiq.inspector.stages": "Stages by filename — VSH %s · FSH %s · GSH %s · CSH %s · TCS %s · TES %s · GLSL includes %s",
   "caustiq.inspector.no_matches": "No files match this search and type filter. Clear the search or choose All.",
   "caustiq.inspector.copy_paths": "Copy paths",
   "caustiq.inspector.paths_copied": "Paths copied",
