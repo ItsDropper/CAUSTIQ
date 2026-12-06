@@ -178,7 +178,7 @@ public final class ShaderPackInspectorScreen extends Screen {
         for (int index = 0; index < header.size(); index++) {
             int color = switch (index) {
                 case 0 -> 0xFFFFFFFF;
-                case 4 -> inspection.metadataOptionCount() >= 0 ? 0xFFAAAAAA : 0xFFFFAA00;
+                case 5 -> inspection.metadataOptionCount() >= 0 ? 0xFFAAAAAA : 0xFFFFAA00;
                 case 6 -> 0xFFFFFFFF;
                 default -> 0xFFCCCCCC;
             };
@@ -233,6 +233,11 @@ public final class ShaderPackInspectorScreen extends Screen {
                 Component.translatable("caustiq.inspector.summary",
                         descriptor.shaderFileCount(), descriptor.pipelineEntryPointCount(),
                         formatSize(descriptor.declaredUncompressedBytes())),
+                Component.translatable("caustiq.inspector.stages",
+                        inspection.stageInventory().vertex(), inspection.stageInventory().fragment(),
+                        inspection.stageInventory().geometry(), inspection.stageInventory().compute(),
+                        inspection.stageInventory().tessControl(), inspection.stageInventory().tessEvaluation(),
+                        inspection.stageInventory().shared()),
                 metadata,
                 Component.translatable("caustiq.inspector.file_count_filtered",
                         filteredFiles.size(), inspection.files().size()),
