@@ -164,7 +164,7 @@ class ShaderPackInspectionTest {
     void ignoresUnknownExtensionsAndDotDirectoriesWhenCountingStages() {
         ShaderPackDescriptor pack = new ShaderPackDescriptor(
                 "test-pack", "Test Pack", temporaryDirectory.resolve("shaderpacks/Test Pack"),
-                "", ShaderPackSourceType.DIRECTORY, ShaderPackLayout.OPTIFINE_STYLE, 0, 0, 0);
+                "", ShaderPackSourceType.DIRECTORY, ShaderPackLayout.OPTIFINE_STYLE, 1, 1, 0);
         ShaderPackInspection inspection = new ShaderPackInspection(pack, List.of(
                 "include", "folder.with.dot/README", ".hidden", "shader.vsh.", "notes.txt"), 0, "");
         ShaderPackInspection.StageInventory stages = inspection.stageInventory();
