@@ -278,6 +278,8 @@ public final class ShaderPackInspectorScreen extends Screen {
             case SHADER_SOURCES -> "caustiq.inspector.filter_shaders";
             case PROPERTIES -> "caustiq.inspector.filter_properties";
             case ASSETS -> "caustiq.inspector.filter_assets";
+            case ROOT_FILES -> "caustiq.inspector.filter_root";
+            case NESTED_FILES -> "caustiq.inspector.filter_nested";
         });
         return Component.translatable("caustiq.inspector.filter", value);
     }
