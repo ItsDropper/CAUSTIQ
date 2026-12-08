@@ -149,6 +149,8 @@
   "caustiq.inspector.filter_shaders": "Shaders",
   "caustiq.inspector.filter_properties": "Properties",
   "caustiq.inspector.filter_assets": "Assets",
+  "caustiq.inspector.filter_root": "Root files",
+  "caustiq.inspector.filter_nested": "Nested files",
   "caustiq.inspector.file_count_filtered": "Showing %s of %s file(s)",
   "caustiq.inspector.stages": "Stages by filename — VSH %s · FSH %s · GSH %s · CSH %s · TCS %s · TES %s · GLSL files %s",
   "caustiq.inspector.no_matches": "No files match this search and type filter. Clear the search or choose All.",
