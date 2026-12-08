@@ -37,7 +37,7 @@ public final class ShaderPackFileBrowserModel {
                 ? new String[0] : query.trim().toLowerCase(Locale.ROOT).split("\\s+");
 
         return files.stream()
-                .filter(file -> matchesFilter(file.extension(), fileFilter))
+                .filter(file -> matchesFilter(file.extension(), file.path(), fileFilter))
                 .filter(file -> matchesQuery(file.normalizedPath(), terms))
                 .map(FileEntry::path)
                 .toList();
@@ -51,7 +51,7 @@ public final class ShaderPackFileBrowserModel {
         return true;
     }
 
-    private static boolean matchesFilter(String extension, FileFilter fileFilter) {
+    private static boolean matchesFilter(String extension, String filePath, FileFilter fileFilter) {
         boolean shaderSource = SHADER_EXTENSIONS.contains(extension);
         boolean properties = extension.equals("properties");
         return switch (fileFilter) {
@@ -59,7 +59,13 @@ public final class ShaderPackFileBrowserModel {
             case SHADER_SOURCES -> shaderSource;
             case PROPERTIES -> properties;
             case ASSETS -> !shaderSource && !properties;
+            case ROOT_FILES -> !filePathContainsDirectory(filePath);
+            case NESTED_FILES -> filePathContainsDirectory(filePath);
         };
+    }
+
+    private static boolean filePathContainsDirectory(String path) {
+        return path.indexOf('/') >= 0;
     }
 
     private static String extension(String path) {
@@ -75,14 +81,18 @@ public final class ShaderPackFileBrowserModel {
         ALL,
         SHADER_SOURCES,
         PROPERTIES,
-        ASSETS;
+        ASSETS,
+        ROOT_FILES,
+        NESTED_FILES;
 
         public FileFilter next() {
             return switch (this) {
                 case ALL -> SHADER_SOURCES;
                 case SHADER_SOURCES -> PROPERTIES;
                 case PROPERTIES -> ASSETS;
-                case ASSETS -> ALL;
+                case ASSETS -> ROOT_FILES;
+                case ROOT_FILES -> NESTED_FILES;
+                case NESTED_FILES -> ALL;
             };
         }
     }
