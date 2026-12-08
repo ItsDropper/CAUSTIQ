@@ -71,6 +71,37 @@ class ShaderPackFileBrowserModelTest {
     }
 
     @Test
+    void rootFilesFilterIncludesOnlyEntriesDirectlyUnderShadersDirectory() {
+        assertEquals(List.of(
+                "composite.fsh",
+                "options.properties",
+                "README",
+                "shaders.properties"
+        ), browser().apply("", ShaderPackFileBrowserModel.FileFilter.ROOT_FILES));
+    }
+
+    @Test
+    void nestedFilesFilterIncludesWorldLibrariesAndAssetDirectories() {
+        assertEquals(List.of(
+                "folder.properties/readme",
+                "lang/en_us.lang",
+                "lib/common.glsl",
+                "textures/noise.png",
+                "world0/gbuffers_terrain.fsh",
+                "world0/gbuffers_terrain.vsh"
+        ), browser().apply("", ShaderPackFileBrowserModel.FileFilter.NESTED_FILES));
+    }
+
+    @Test
+    void rootAndNestedFiltersCombineWithSearchAndExtensionFilters() {
+        assertEquals(List.of("lib/common.glsl"),
+                browser().apply("common", ShaderPackFileBrowserModel.FileFilter.NESTED_FILES));
+        assertEquals(List.of("composite.fsh"),
+                browser().apply("composite", ShaderPackFileBrowserModel.FileFilter.ROOT_FILES));
+        assertTrue(browser().apply("world0", ShaderPackFileBrowserModel.FileFilter.ROOT_FILES).isEmpty());
+    }
+
+    @Test
     void queryMatchesEveryTermAcrossPathAndExtensionWithoutCaseSensitivity() {
         assertEquals(List.of("textures/noise.png"),
                 browser().apply("TEXTURES png", ShaderPackFileBrowserModel.FileFilter.ALL));
@@ -123,6 +154,10 @@ class ShaderPackFileBrowserModelTest {
         assertEquals(ShaderPackFileBrowserModel.FileFilter.PROPERTIES, filter);
         filter = filter.next();
         assertEquals(ShaderPackFileBrowserModel.FileFilter.ASSETS, filter);
+        filter = filter.next();
+        assertEquals(ShaderPackFileBrowserModel.FileFilter.ROOT_FILES, filter);
+        filter = filter.next();
+        assertEquals(ShaderPackFileBrowserModel.FileFilter.NESTED_FILES, filter);
         assertEquals(ShaderPackFileBrowserModel.FileFilter.ALL, filter.next());
     }
 
